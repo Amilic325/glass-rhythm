@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Glass Rhythm Demo - 本地音频导入、自动生成 4K Tap/Hold/Chord 谱面并播放下落预览" />
     <title>Glass Rhythm Demo</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230b1220'/%3E%3Cpath d='M14 40V18h12M50 40V18H38M14 46h12M50 46H38' fill='none' stroke='%237fd8e8' stroke-width='4'/%3E%3C/svg%3E" />
   </head>
   <body>
     <!-- 全屏背景：上传封面后以模糊放大图铺底，否则使用清透渐变占位 -->
@@ -647,6 +648,79 @@
     <!-- 打击音效导入 / 试听 / 恢复的即时反馈 -->
     <div class="hitsound-toast-stack" id="toastStack" aria-live="polite"></div>
 
+    <!-- 云端发布版同款 UI 补丁：顶部导入/生成入口 + 全屏打歌按钮（只操作 DOM/CSS，不参与判定） -->
+    <script>
+      (function () {
+        var bar = document.querySelector('.panel-header');
+        var audio = document.getElementById('audioBtn');
+        var gen = document.getElementById('generateBtn');
+        if (bar && audio && gen) {
+          var wrap = document.createElement('div');
+          wrap.className = 'header-actions';
+          wrap.setAttribute('role', 'group');
+          wrap.setAttribute('aria-label', '导入与生成（大按钮）');
+          bar.appendChild(wrap);
+          [audio, gen].forEach(function (btn) {
+            btn.classList.remove('tiny');
+            wrap.appendChild(btn);
+          });
+        }
+        var transport = document.querySelector('.transport-bar');
+        if (!transport) return;
+        var enterBtn = document.createElement('button');
+        enterBtn.type = 'button';
+        enterBtn.className = 'transport-btn';
+        enterBtn.id = 'fullscreenBtn';
+        enterBtn.title = '全屏打歌（横屏 / 竖屏）';
+        enterBtn.setAttribute('aria-label', '全屏打歌');
+        enterBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+        transport.appendChild(enterBtn);
+        var exitBtn = document.createElement('button');
+        exitBtn.type = 'button';
+        exitBtn.id = 'fullscreenExit';
+        exitBtn.textContent = '退出全屏';
+        document.body.appendChild(exitBtn);
+        var root = document.documentElement;
+        var cssOnly = false;
+        function designH() { return window.innerWidth >= window.innerHeight ? 420 : 720; }
+        function updateScale() { root.style.setProperty('--game-scale', (window.innerHeight / designH()).toFixed(4)); }
+        function isActive() { return root.classList.contains('is-game-fullscreen'); }
+        function enterFull() {
+          cssOnly = false;
+          updateScale();
+          root.classList.add('is-game-fullscreen');
+          try {
+            if (root.requestFullscreen) {
+              var p = root.requestFullscreen();
+              if (p && p.catch) p.catch(function () { cssOnly = true; });
+            } else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen();
+            else cssOnly = true;
+          } catch (e) { cssOnly = true; }
+        }
+        function leaveFull() {
+          if (!cssOnly) {
+            try {
+              if (document.exitFullscreen) document.exitFullscreen();
+              else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+            } catch (e) {}
+          }
+          root.classList.remove('is-game-fullscreen');
+        }
+        enterBtn.addEventListener('click', function () { isActive() ? leaveFull() : enterFull(); });
+        exitBtn.addEventListener('click', leaveFull);
+        function sync() {
+          var inApi = !!(document.fullscreenElement || document.webkitFullscreenElement);
+          if (!inApi && !cssOnly) root.classList.remove('is-game-fullscreen');
+          if (inApi) updateScale();
+        }
+        document.addEventListener('fullscreenchange', sync);
+        document.addEventListener('webkitfullscreenchange', sync);
+        window.addEventListener('resize', function () { if (isActive()) updateScale(); });
+        window.addEventListener('orientationchange', function () {
+          window.setTimeout(function () { if (isActive()) updateScale(); }, 120);
+        });
+      })();
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
