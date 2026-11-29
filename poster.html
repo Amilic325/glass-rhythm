@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>冰律 · Glass Rhythm — 宣传海报</title>
+<style id="all-css">
+/* ============================================================
+   0. 基础（预览台 UI 不进入海报，也不进入导出）
+   ============================================================ */
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0;min-height:100vh}
+body{background:#070d16;color:#E8F0F4;font-family:"Source Han Sans SC","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif}
+.stage{min-height:100vh;display:flex;justify-content:center;align-items:flex-start;padding:32px 24px 132px;background:#070d16}
+.frame{position:relative;flex:0 0 auto;transition:width .25s ease,height .25s ease}
+
+/* ============================================================
+   1. 海报本体：尺寸完全由 CSS 变量控制
+      分享版 1080x1920 / A4 打印版 2480x3508
+   ============================================================ */
+.poster{
+  --bg:#0B1220;
+  --cyan:#7FD8E8;
+  --pink:#F2A6C0;
+  --ink:#E8F0F4;
+  --mute:#8FA3B0;
+  --line:rgba(127,216,232,.26);
+  --line-soft:rgba(127,216,232,.12);
+  --font-display:"Smiley Sans","得意黑","LXGW WenKai","霞鹜文楷","PingFang SC","Microsoft YaHei",sans-serif;
+  --font-text:"Source Han Sans SC","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+  --font-mono:"JetBrains Mono","SFMono-Regular",Consolas,"Liberation Mono",monospace;
+
+  position:absolute;top:0;left:0;
+  width:var(--poster-w);height:var(--poster-h);
+  transform:scale(var(--preview-scale,1));transform-origin:top left;
+  display:flex;flex-direction:column;
+  padding:var(--safe);
+  background:var(--bg);
+  color:var(--ink);
+  overflow:hidden;
+  border:1px solid rgba(127,216,232,.14);
+}
+.poster[data-format="share"]{
+  --poster-w:1080px;--poster-h:1920px;--safe:64px;
+  --fs-title:118px;--fs-en:86px;--fs-sub:46px;--fs-body:32px;--fs-label:22px;--fs-micro:18px;
+  --ice:88px;--note-h:34px;--qr:92px;
+  --gap-a:34px;--gap-b:26px;--gap-c:30px;
+}
+.poster[data-format="print"]{
+  --poster-w:2480px;--poster-h:3508px;--safe:148px;
+  --fs-title:216px;--fs-en:156px;--fs-sub:84px;--fs-body:58px;--fs-label:40px;--fs-micro:33px;
+  --ice:160px;--note-h:62px;--qr:168px;
+  --gap-a:62px;--gap-b:48px;--gap-c:54px;
+}
+/* 细网格：工程制图底纹，不用模糊 */
+.poster::before{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background-image:
+    linear-gradient(to right,rgba(127,216,232,.045) 1px,transparent 1px),
+    linear-gradient(to bottom,rgba(127,216,232,.045) 1px,transparent 1px);
+  background-size:calc(var(--poster-w)/12) calc(var(--poster-w)/12);
+}
+.poster>*:not(.cross):not(.ruler){position:relative;z-index:1}
+
+/* 角上的十字定位标 + 左侧竖向标尺 */
+.cross{position:absolute;z-index:2;font:var(--fs-micro)/1 var(--font-mono);color:var(--cyan);opacity:.45}
+.cross.tl{left:calc(var(--safe)*.44);top:calc(var(--safe)*.44)}
+.cross.tr{right:calc(var(--safe)*.44);top:calc(var(--safe)*.44)}
+.cross.bl{left:calc(var(--safe)*.44);bottom:calc(var(--safe)*.44)}
+.cross.br{right:calc(var(--safe)*.44);bottom:calc(var(--safe)*.44)}
+.ruler{position:absolute;z-index:2;left:calc(var(--safe)*.42);top:var(--safe);bottom:var(--safe);width:1px;background:var(--line-soft)}
+.ruler i{position:absolute;left:0;width:9px;height:1px;background:var(--line)}
+.ruler span{position:absolute;top:38%;left:-7px;writing-mode:vertical-rl;transform:rotate(180deg);font:var(--fs-micro) var(--font-mono);letter-spacing:.26em;color:var(--mute);opacity:.55;white-space:nowrap}
+
+/* 顶部小字标签 */
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:20px;padding-bottom:calc(var(--gap-b)/2);border-bottom:1px solid var(--line);font:var(--fs-label) var(--font-mono);letter-spacing:.16em;color:var(--cyan);white-space:nowrap}
+.topbar b{font-weight:500}
+.topbar .cn{font-family:var(--font-text);letter-spacing:.12em;color:var(--ink);opacity:.78}
+.topbar .seq{color:var(--mute);letter-spacing:.08em}
+
+/* 主标题 */
+.titlewrap{position:relative;margin-top:var(--gap-a)}
+.title{font-family:var(--font-display);font-weight:700;margin:0;line-height:1.02;letter-spacing:.02em}
+.title .cn{font-size:var(--fs-title);color:var(--ink)}
+.title .dot{font-size:calc(var(--fs-title)*.6);color:var(--pink);margin:0 .1em 0 .12em;vertical-align:.08em}
+.title .en{display:block;font-size:var(--fs-en);letter-spacing:.05em;color:var(--cyan);margin-top:.1em}
+.subtitle{margin:calc(var(--gap-b)*.7) 0 0;font-size:var(--fs-sub);font-weight:300;line-height:1.35;letter-spacing:.03em;color:var(--ink)}
+
+/* 冰块视觉符号：圆角矩形 + 内层染色 + 顶部斜向高光 */
+.ice{position:absolute;width:var(--ice);height:var(--ice);border:1px solid rgba(127,216,232,.55);border-radius:calc(var(--ice)*.13);background:linear-gradient(135deg,rgba(127,216,232,.18),rgba(127,216,232,.03));overflow:hidden}
+.ice::before{content:"";position:absolute;inset:14% 12% 10%;border-radius:calc(var(--ice)*.09);background:linear-gradient(155deg,rgba(242,166,192,.46),rgba(242,166,192,.10))}
+.ice::after{content:"";position:absolute;top:9%;left:-8%;width:118%;height:9%;background:rgba(232,240,244,.62);transform:rotate(-24deg)}
+.ice.a{right:2%;top:-5%;transform:rotate(-11deg)}
+.ice.b{right:25%;top:calc(var(--fs-title)*1.2);transform:rotate(13deg) scale(.76);opacity:.85}
+
+/* 简介 */
+.intro{margin-top:var(--gap-a);font-size:var(--fs-body);font-weight:300;line-height:1.62;letter-spacing:.01em;color:var(--ink);opacity:.92;max-width:95%}
+.intro .lead{color:var(--cyan)}
+
+/* ============================================================
+   2. 效果图区域（占中部约 48%）
+      CSS 绘制 6 轨下落示意：轨道 / 判定线 / 冰块 note / combo
+   ============================================================ */
+.figure{margin-top:var(--gap-b);flex:1 1 auto;min-height:0;display:flex;flex-direction:column;border:1px solid var(--line);background:rgba(11,18,32,.55)}
+.fig-head,.fig-foot{display:flex;justify-content:space-between;align-items:center;padding:calc(var(--fs-micro)*.7) calc(var(--fs-micro)*1.1);font:var(--fs-micro) var(--font-mono);letter-spacing:.16em;color:var(--cyan)}
+.fig-head span,.fig-foot span{color:var(--mute);letter-spacing:.1em}
+.fig-head{border-bottom:1px solid var(--line-soft)}
+.fig-foot{border-top:1px solid var(--line-soft)}
+.screen{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;background:#08101C}
+.screen-head{position:absolute;z-index:3;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:calc(var(--fs-micro)*.8) calc(var(--fs-micro)*1.1);font:var(--fs-micro) var(--font-mono);letter-spacing:.12em;color:var(--mute)}
+.lanes{position:absolute;left:0;right:0;top:calc(var(--fs-micro)*3.4);bottom:0;display:flex}
+.lane{flex:1;position:relative;border-right:1px solid var(--line-soft)}
+.lane:first-child{border-left:1px solid var(--line-soft)}
+.key{position:absolute;bottom:5%;left:0;right:0;text-align:center;font:var(--fs-micro) var(--font-mono);letter-spacing:.1em;color:var(--mute);opacity:.6}
+.note{position:absolute;top:var(--y);left:12%;width:76%;height:var(--note-h);border:1px solid rgba(127,216,232,.6);border-radius:calc(var(--note-h)*.22);background:linear-gradient(135deg,rgba(127,216,232,.22),rgba(127,216,232,.04));overflow:hidden}
+.note::before{content:"";position:absolute;inset:16% 12% 10%;border-radius:calc(var(--note-h)*.15);background:rgba(127,216,232,.32)}
+.note::after{content:"";position:absolute;top:12%;left:-6%;width:112%;height:14%;background:rgba(232,240,244,.6);transform:rotate(-20deg)}
+.note.pink{border-color:rgba(242,166,192,.65);background:linear-gradient(135deg,rgba(242,166,192,.24),rgba(242,166,192,.04))}
+.note.pink::before{background:rgba(242,166,192,.36)}
+.hold{position:absolute;top:var(--y);left:22%;width:56%;height:var(--h);border:1px solid rgba(127,216,232,.38);background:rgba(127,216,232,.09);border-radius:calc(var(--note-h)*.2)}
+.hold::after{content:"";position:absolute;left:0;right:0;top:0;height:var(--note-h);border:1px solid rgba(127,216,232,.55);background:rgba(127,216,232,.16)}
+.judge{position:absolute;z-index:2;left:0;right:0;top:78%;height:2px;background:var(--cyan)}
+.judge::before,.judge::after{content:"";position:absolute;top:-5px;width:2px;height:12px;background:var(--cyan)}
+.judge::before{left:0}.judge::after{right:0}
+.judge span{position:absolute;right:2%;top:calc(var(--fs-micro)*.5);font:var(--fs-micro) var(--font-mono);letter-spacing:.2em;color:var(--cyan);opacity:.8}
+.combo{position:absolute;z-index:4;left:5%;top:14%;font-family:var(--font-display)}
+.combo b{display:block;font-size:calc(var(--fs-title)*.72);line-height:1;color:var(--ink);letter-spacing:.02em}
+.combo small{display:block;margin-top:.2em;font:var(--fs-micro) var(--font-mono);letter-spacing:.34em;color:var(--pink)}
+.burst{position:absolute;z-index:5;left:24.5%;top:74%;width:0;height:0}
+.burst i{position:absolute;left:-1px;top:-30px;width:2px;height:22px;background:var(--pink);transform-origin:1px 30px}
+.burst i:nth-child(1){transform:rotate(0deg)}
+.burst i:nth-child(2){transform:rotate(45deg)}
+.burst i:nth-child(3){transform:rotate(90deg)}
+.burst i:nth-child(4){transform:rotate(135deg)}
+.burst i:nth-child(5){transform:rotate(180deg)}
+.burst i:nth-child(6){transform:rotate(225deg)}
+.burst i:nth-child(7){transform:rotate(270deg)}
+.burst i:nth-child(8){transform:rotate(315deg)}
+.burst em{position:absolute;left:28px;top:-11px;font:var(--fs-micro) var(--font-mono);font-style:normal;letter-spacing:.16em;color:var(--pink);white-space:nowrap}
+
+/* ---- 换成真实截图的位置 ------------------------------------
+   1) 把 img 的 src 改成项目内截图（相对路径即可在浏览器预览）；
+   2) 一键导出 PNG 需要自包含：把图片转成 data:image/png;base64,... 再放进 src；
+   3) 给 img 加上 class="on" 即覆盖上面的 CSS 示意图。
+   ------------------------------------------------------------ */
+.real-shot{position:absolute;z-index:6;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 68%;display:none}
+.real-shot.on{display:block}
+
+/* 底部 */
+.footer{margin-top:var(--gap-c);display:flex;justify-content:space-between;align-items:flex-end;gap:30px;padding-top:calc(var(--gap-b)*.8);border-top:1px solid var(--line)}
+.keywords{font-size:calc(var(--fs-body)*.73);font-weight:300;line-height:1.55;letter-spacing:.04em;color:var(--mute);max-width:68%}
+.keywords b{color:var(--ink);font-weight:400}
+.qr{display:flex;align-items:center;gap:calc(var(--fs-micro)*1.2);flex:0 0 auto}
+.qr-box{position:relative;width:var(--qr);height:var(--qr);border:1px dashed rgba(127,216,232,.5);display:flex;align-items:center;justify-content:center;font:var(--fs-micro) var(--font-mono);letter-spacing:.2em;color:var(--cyan)}
+.qr-box i{position:absolute;width:22%;height:22%;border:2px solid var(--cyan)}
+.qr-box i.tl{left:8%;top:8%;border-right:none;border-bottom:none}
+.qr-box i.tr{right:8%;top:8%;border-left:none;border-bottom:none}
+.qr-box i.bl{left:8%;bottom:8%;border-right:none;border-top:none}
+.qr-text{font:var(--fs-micro)/1.7 var(--font-mono);letter-spacing:.08em;color:var(--ink)}
+.qr-text small{font-size:.85em;color:var(--mute);letter-spacing:.04em}
+
+/* ============================================================
+   3. 控制台（不属于海报，导出自动排除）
+   ============================================================ */
+.toolbar{position:fixed;z-index:50;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;max-width:calc(100vw - 24px);padding:8px 10px;background:rgba(7,13,22,.94);border:1px solid rgba(127,216,232,.24);font:14px Consolas,monospace}
+.toolbar button{appearance:none;border:1px solid rgba(127,216,232,.4);background:transparent;color:#E8F0F4;padding:8px 12px;cursor:pointer;letter-spacing:.04em}
+.toolbar button:hover{border-color:#7FD8E8;color:#7FD8E8}
+.toolbar button.primary{border-color:#F2A6C0;color:#F2A6C0}
+.toolbar .hint{color:#8FA3B0;padding:0 4px}
+
+/* 打印：切到 A4 版后 Ctrl+P / 另存为 PDF，植物尺寸交给浏览器 */
+@media print{
+  html,body{background:#fff}
+  .toolbar{display:none!important}
+  .stage{padding:0;min-height:0;background:#fff}
+  .frame{width:auto!important;height:auto!important}
+  .poster{position:static!important;transform:none!important}
+  @page{size:A4 portrait;margin:0}
+}
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="frame" id="frame">
+    <article class="poster" id="poster" data-format="share">
+
+      <span class="cross tl">+</span><span class="cross tr">+</span>
+      <span class="cross bl">+</span><span class="cross br">+</span>
+      <div class="ruler"><i style="top:12%"></i><i style="top:28%"></i><i style="top:44%"></i><i style="top:60%"></i><i style="top:76%"></i><i style="top:92%"></i><span>GLASS RHYTHM / 001</span></div>
+
+      <!-- 1. 顶部标签 -->
+      <header class="topbar">
+        <span><b>INTERACTIVE RHYTHM GAME</b> <span class="cn">/ 交互音乐游戏</span></span>
+        <span class="seq">№ 01</span>
+      </header>
+
+      <!-- 2. 主标题 + 冰块 -->
+      <section class="titlewrap">
+        <div class="ice a"></div>
+        <div class="ice b"></div>
+        <!-- 改作品名：修改下面 .cn 与 .en 的文字即可 -->
+        <h1 class="title"><span class="cn">冰律</span><span class="dot">·</span><span class="en">Glass Rhythm</span></h1>
+        <p class="subtitle">导入任意歌曲，生成属于它的谱面</p>
+      </section>
+
+      <!-- 3. 作品简介（改文案：直接编辑这四行，用 br 控行） -->
+      <p class="intro"><span class="lead">把任意一段旋律交给它，节拍与段落会在波形里缓缓浮现。</span><br>从音频导入到谱面成形，四轨与六轨随情绪一起生长。<br>每一次敲击都落在冰面上，清脆、透明、恰到好处。<br>当音符碎裂的瞬间，整首歌终于有了属于自己的形状。</p>
+
+      <!-- 4. 作品效果图 -->
+      <section class="figure">
+        <div class="fig-head">FIG. 01 <span>谱面运行示意 / RUNTIME PREVIEW</span></div>
+        <div class="screen">
+          <div class="screen-head"><span>6K · MASTER</span><span>NPM 280 / 220 NOTES</span></div>
+          <div class="lanes">
+            <div class="lane"><span class="key">D</span><i class="note" style="--y:7%"></i><i class="note pink" style="--y:31%"></i><i class="note" style="--y:56%"></i></div>
+            <div class="lane"><span class="key">F</span><i class="note" style="--y:19%"></i><i class="note" style="--y:45%"></i><i class="note pink" style="--y:71%"></i></div>
+            <div class="lane"><span class="key">G</span><i class="note pink" style="--y:9%"></i><i class="note" style="--y:38%"></i><i class="note" style="--y:63%"></i></div>
+            <div class="lane"><span class="key">J</span><i class="hold" style="--y:17%;--h:27%"></i><i class="note" style="--y:52%"></i><i class="note pink" style="--y:72%"></i></div>
+            <div class="lane"><span class="key">K</span><i class="note" style="--y:4%"></i><i class="note pink" style="--y:34%"></i><i class="note" style="--y:60%"></i></div>
+            <div class="lane"><span class="key">L</span><i class="note pink" style="--y:16%"></i><i class="note" style="--y:42%"></i><i class="note" style="--y:68%"></i></div>
+          </div>
+          <div class="judge"><span>JUDGE LINE</span></div>
+          <div class="combo"><b>128</b><small>COMBO</small></div>
+          <div class="burst"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><em>PERFECT</em></div>
+          <!-- 替换真实截图：给下面 img 填 src（导出请用 base64 data URI），并加上 class="on" -->
+          <img class="real-shot" id="realShot" alt="游戏效果图" src="">
+        </div>
+        <div class="fig-foot"><span>4K / 6K · EASY—MASTER</span><span>ICE NOTE / TAP · HOLD</span></div>
+      </section>
+
+      <!-- 5. 底部 -->
+      <footer class="footer">
+        <div class="keywords"><b>Web / 移动端浏览器</b>　·　<b>Easy–Master 五档难度</b>　·　<b>自动谱面生成</b><br>4K / 6K 谱面 · 自定义打击音 · 全屏游玩</div>
+        <div class="qr">
+          <div class="qr-box"><i class="tl"></i><i class="tr"></i><i class="bl"></i>QR</div>
+          <div class="qr-text">扫码或链接游玩<br><small>WORKBUDDY.LINK / P/…</small></div>
+        </div>
+      </footer>
+
+    </article>
+  </div>
+</div>
+
+<div class="toolbar">
+  <button class="primary" id="btnExport">导出 PNG</button>
+  <button id="btnFormat">尺寸：1080×1920 分享版</button>
+  <button id="btnScale">适配窗口</button>
+  <button id="btnPrint">打印 / 存 PDF</button>
+  <span class="hint">导出失败可切到 1:1 后 F12 截图</span>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var FORMATS = {
+    share: { w: 1080, h: 1920, label: '1080×1920 分享版' },
+    print: { w: 2480, h: 3508, label: '2480×3508 A4 300dpi' }
+  };
+  var format = 'share';
+  var fit = true;
+  var poster = document.getElementById('poster');
+  var frame = document.getElementById('frame');
+  var btnFormat = document.getElementById('btnFormat');
+  var btnScale = document.getElementById('btnScale');
+  var btnExport = document.getElementById('btnExport');
+
+  function updateScale() {
+    var f = FORMATS[format];
+    var s = 1;
+    if (fit) {
+      s = Math.min((window.innerWidth - 48) / f.w, (window.innerHeight - 160) / f.h);
+      s = Math.max(0.1, Math.min(1, s));
+    }
+    document.documentElement.style.setProperty('--preview-scale', String(s));
+    frame.style.width = (f.w * s) + 'px';
+    frame.style.height = (f.h * s) + 'px';
+  }
+
+  function setFormat(next) {
+    format = next;
+    poster.setAttribute('data-format', next);
+    btnFormat.textContent = '尺寸：' + FORMATS[next].label;
+    updateScale();
+  }
+
+  /* 自包含导出：DOM -> XHTML -> SVG foreignObject -> Canvas -> PNG
+     不依赖 html2canvas，按钮在海报外，自然不会进入图片。 */
+  function serializePoster() {
+    var cs = getComputedStyle(poster);
+    var w = parseFloat(cs.getPropertyValue('--poster-w'));
+    var h = parseFloat(cs.getPropertyValue('--poster-h'));
+    var clone = poster.cloneNode(true);
+    clone.removeAttribute('id');
+    clone.style.transform = 'none';
+    clone.style.position = 'static';
+    clone.style.margin = '0';
+
+    var css = document.getElementById('all-css').textContent;
+    var style = document.createElement('style');
+    style.textContent = css + '\n.poster{transform:none!important;position:static!important}';
+    var box = document.createElement('div');
+    box.appendChild(style);
+    box.appendChild(clone);
+
+    var xhtml = new XMLSerializer().serializeToString(box);
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h +
+      '" viewBox="0 0 ' + w + ' ' + h + '"><foreignObject x="0" y="0" width="' + w +
+      '" height="' + h + '">' + xhtml + '</foreignObject></svg>';
+    return { svg: svg, w: w, h: h };
+  }
+
+  function downloadBlob(blob, name) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1500);
+  }
+
+  function exportPNG() {
+    btnExport.disabled = true;
+    var old = btnExport.textContent;
+    btnExport.textContent = '导出中…';
+    try {
+      var data = serializePoster();
+      /* 用 data URI 而非 blob URL：file:// 打开时 blob 会让 canvas 被跨源污染 */
+      var url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(data.svg);
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var canvas = document.createElement('canvas');
+          canvas.width = data.w;
+          canvas.height = data.h;
+          var ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, data.w, data.h);
+          canvas.toBlob(function (png) {
+            if (png) {
+              downloadBlob(png, 'glass-rhythm-poster-' + data.w + 'x' + data.h + '.png');
+            } else {
+              fallback();
+            }
+          }, 'image/png');
+        } catch (e) { fallback(e); }
+        restore();
+      };
+      img.onerror = function () { fallback(); restore(); };
+      img.src = url;
+    } catch (e) { fallback(e); restore(); }
+
+    function restore() { btnExport.disabled = false; btnExport.textContent = old; }
+    function fallback(e) {
+      alert('PNG 导出未成功' + (e ? '：' + e.message : '') +
+        '\n\n可改用：点「适配窗口」切到 1:1 后按 F12 用截图工具截取；\n或切到 A4 版后点「打印 / 存 PDF」再转 PNG。');
+    }
+  }
+
+  btnFormat.addEventListener('click', function () { setFormat(format === 'share' ? 'print' : 'share'); });
+  btnScale.addEventListener('click', function () {
+    fit = !fit;
+    btnScale.textContent = fit ? '适配窗口' : '1:1 预览';
+    updateScale();
+  });
+  document.getElementById('btnPrint').addEventListener('click', function () { window.print(); });
+  btnExport.addEventListener('click', exportPNG);
+  window.addEventListener('resize', updateScale);
+  setFormat('share');
+})();
+</script>
+</body>
+</html>
