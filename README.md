@@ -17,20 +17,20 @@
 
 ## 技术栈
 
-| 层次 | 选型 |
-| --- | --- |
-| 语言 / 构建 | TypeScript（strict）、Vite 6、Node.js 18+（推荐 20+） |
-| 运行时依赖 | `realtime-bpm-analyzer`（BPM 分析，Apache-2.0）、`jsmediatags`（ID3 APIC 封面，BSD-3-Clause） |
-| 音频 | Web Audio API：`decodeAudioData`、`AudioBufferSourceNode`、`OscillatorNode`、`GainNode`、`AnalyserNode`；`AudioContext.currentTime` 作为唯一时间源 |
-| 渲染 | 原生 DOM + CSS `transform: translate3d()` + `requestAnimationFrame`；活动窗口裁剪、对象池、离屏隐藏、量化写入 |
-| 存储 | `localStorage`（设置 / 谱面库 / 记录）、IndexedDB（自定义音效 Blob） |
-| 资源 | 零外链图片与字体；背景噪点为内联 SVG data URI，字体使用系统字体栈 |
+| 层次      | 选型                                                                                                                                    |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| 语言 / 构建 | TypeScript（strict）、Vite 6、Node.js 18+（推荐 20+）                                                                                         |
+| 运行时依赖   | `realtime-bpm-analyzer`（BPM 分析，Apache-2.0）、`jsmediatags`（ID3 APIC 封面，BSD-3-Clause）                                                    |
+| 音频      | Web Audio API：`decodeAudioData`、`AudioBufferSourceNode`、`OscillatorNode`、`GainNode`、`AnalyserNode`；`AudioContext.currentTime` 作为唯一时间源 |
+| 渲染      | 原生 DOM + CSS `transform: translate3d()` + `requestAnimationFrame`；活动窗口裁剪、对象池、离屏隐藏、量化写入                                                |
+| 存储      | `localStorage`（设置 / 谱面库 / 记录）、IndexedDB（自定义音效 Blob）                                                                                   |
+| 资源      | 零外链图片与字体；背景噪点为内联 SVG data URI，字体使用系统字体栈                                                                                               |
 
 ## 安装流程
 
 ```bash
-# 克隆仓库（替换为你自己的仓库地址）
-git clone <your-repository-url> GlassRhythmDemo
+# glass rhythem
+git clone https://github.com/Amilic325/glass-rhythm GlassRhythmDemo
 cd GlassRhythmDemo
 
 # 安装依赖（需要 Node.js 18+）
@@ -110,11 +110,12 @@ node tests/perf/idle-probe.mjs --file=tests/perf/fps60-probe.html --difficulty=m
 
 ## 版权与许可
 
-- **代码许可**：本仓库尚未附带 `LICENSE` 文件，提交/开源前请由作者确定许可（如 MIT / Apache-2.0 / 仅课程作业使用），不要默认视为已授权。
+- **代码许可**：代码以 MIT 许可分发，详见仓库根目录 `LICENSE`（Copyright (c) 2026 Amilic Chen）。
+- **音效许可**：`public/sounds/tap-default.wav` 为作者使用 AI 工具生成并有权分发的音效，随项目以 MIT 许可分发；请作者确认所用 AI 工具的输出许可条款。`public/test-beat-120bpm.wav` 由 `tests/generate-test-audio.mjs` 脚本合成，不含第三方素材，且默认被 `.gitignore` 排除。用户导入的音效与歌曲一律不入库。
 - **依赖许可**：`jsmediatags` BSD-3-Clause；`realtime-bpm-analyzer` Apache-2.0；Vite MIT；TypeScript Apache-2.0。各依赖按其自带许可证分发。
-- **音效来源**：`public/sounds/tap-default.wav` 是项目自用的短默认打击音，请作者确认其授权；`public/test-beat-120bpm.wav` 由 `tests/generate-test-audio.mjs` 脚本合成，不含第三方素材，且默认被 `.gitignore` 排除。用户导入的音效与歌曲一律不入库。
 - **字体与图形**：仅使用操作系统字体栈与内联 SVG / CSS 绘制，不加载外部字体或图片。
-- **版权歌曲声明**：项目不包含、不分发任何版权歌曲、真实歌曲名或真实专辑封面；用户导入的音频和封面只在本地浏览器处理，不上传。
+- **版权歌曲声明**：项目不包含任何版权歌曲、真实歌曲名或真实专辑封面；用户导入的音频仅在本地浏览器处理，不上传、不入库。
+- **自动谱面**：自动谱面为实验性功能，不保证与原曲节奏完全契合，仅作演示与练习用途。
 
 ## 文件结构（排除生成物）
 
