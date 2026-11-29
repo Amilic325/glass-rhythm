@@ -14,7 +14,7 @@ if (!EDGE) throw new Error('Edge not found');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const profile = mkdtempSync(join(tmpdir(), 'gr-pages-compare-'));
 let child, ws;
-const cases = [
+const allCases = [
   { name: 'local-desktop', url: 'http://127.0.0.1:5200/glass-rhythm/', width: 1440, height: 900 },
   { name: 'live-desktop', url: 'https://Amilic325.github.io/glass-rhythm/', width: 1440, height: 900 },
   { name: 'local-mobile', url: 'http://127.0.0.1:5200/glass-rhythm/', width: 390, height: 844, mobile: true },
@@ -22,6 +22,9 @@ const cases = [
   { name: 'cloud-desktop', url: 'https://workbuddy.link/p/j3ZmAnBdWFKLW4RHnKJmGg', width: 1440, height: 900 },
   { name: 'cloud-snapshot', url: pathToFileURL(join(root, 'tests', 'allow-release', '_published', 'standalone.html')).href, width: 1440, height: 900 },
 ];
+const onlyArg = process.argv.find((a) => a.startsWith('--only='));
+const only = onlyArg ? onlyArg.slice(7) : null;
+const cases = only ? allCases.filter((c) => c.name.includes(only)) : allCases;
 const out = {};
 try {
   child = spawn(EDGE, ['--headless=new', '--no-sandbox', '--disable-dev-shm-usage',
