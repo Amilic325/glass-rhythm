@@ -1,0 +1,24 @@
+{
+  "name": "glass-rhythm-demo",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test:audio": "node tests/generate-test-audio.mjs",
+    "test:smoke": "node tests/run-smoke.mjs",
+    "build:standalone": "npm run build && node tests/build-standalone.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.5"
+  },
+  "dependencies": {
+    "jsmediatags": "^3.9.7",
+    "realtime-bpm-analyzer": "^6.3.0"
+  }
+}

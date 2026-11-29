@@ -1,0 +1,652 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Glass Rhythm Demo - 本地音频导入、自动生成 4K Tap/Hold/Chord 谱面并播放下落预览" />
+    <title>Glass Rhythm Demo</title>
+  </head>
+  <body>
+    <!-- 全屏背景：上传封面后以模糊放大图铺底，否则使用清透渐变占位 -->
+    <div class="backdrop is-placeholder" id="backdrop">
+      <img class="backdrop-image" id="bgImage" alt="" />
+      <div class="backdrop-gradient"></div>
+    </div>
+
+    <div class="app-shell">
+      <main class="glass-panel">
+        <!-- 顶部：歌曲信息 -->
+        <header class="panel-header">
+          <div class="title-block">
+            <div class="eyebrow">GLASS RHYTHM / AUTO CHART</div>
+            <input
+              id="songTitle"
+              class="song-title"
+              type="text"
+              value="未导入音频"
+              maxlength="80"
+              spellcheck="false"
+              aria-label="歌曲名"
+            />
+            <div class="subtitle">本地音频 · 4K Tap / Hold / Chord · 自动生成谱面</div>
+          </div>
+          <div class="cover-chip" id="coverChip" hidden>
+            <img id="coverThumb" alt="封面缩略图" />
+          </div>
+        </header>
+
+        <section class="info-bar">
+          <div class="chip"><span class="chip-label">BPM</span><span class="chip-value" id="bpmValue">--</span></div>
+          <div class="chip"><span class="chip-label">NOTES</span><span class="chip-value" id="noteValue">--</span></div>
+          <div class="chip"><span class="chip-label">耗时</span><span class="chip-value" id="elapsedValue">--</span></div>
+          <div class="chip"><span class="chip-label">判定</span><span class="chip-value" id="judgeValue">--</span></div>
+          <div class="chip"><span class="chip-label">MAX</span><span class="chip-value" id="maxComboValue">--</span></div>
+          <div class="status-pill" id="statusPill" data-state="idle">
+            <span class="status-dot"></span><span id="statusText">导入音频开始</span>
+          </div>
+        </section>
+
+        <!-- 播放控制：图形按钮置于信息条下方，点击区域略大于上方状态栏 -->
+        <div class="transport-bar" role="group" aria-label="播放控制">
+          <button class="transport-btn" id="playBtn" type="button" disabled title="播放 / 暂停（空格）" aria-label="播放">
+            <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 5.2 19 12 8 18.8Z" fill="currentColor" />
+            </svg>
+            <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="6.5" y="5" width="4" height="14" rx="1" fill="currentColor" />
+              <rect x="13.5" y="5" width="4" height="14" rx="1" fill="currentColor" />
+            </svg>
+          </button>
+          <button class="transport-btn" id="restartBtn" type="button" disabled title="重开（从 0 秒重新播放）" aria-label="重开">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35Z" fill="currentColor" />
+            </svg>
+          </button>
+          <button class="transport-btn autoplay-btn" id="autoPlayBtn" type="button" aria-pressed="false" title="Auto Play：自动演奏（Perfect）" aria-label="Auto Play">
+            <span class="autoplay-label">AUTO</span>
+          </button>
+        </div>
+        <p class="status-detail">
+          <span id="statusDetail">支持 MP3 / WAV / OGG；点击或拖拽音频到页面。文件仅在本机浏览器处理。</span>
+          <span class="detection-note" id="detectionNote"></span>
+        </p>
+        <p class="status-detail chart-stats" id="chartStats"></p>
+
+        <!-- 中部：4K 轨道与下落 note -->
+        <section class="stage" id="stage">
+          <div class="lanes" id="lanes">
+            <div class="lane" data-lane="0"><span class="lane-key">D</span></div>
+            <div class="lane" data-lane="1"><span class="lane-key">F</span></div>
+            <div class="lane" data-lane="2"><span class="lane-key">J</span></div>
+            <div class="lane" data-lane="3"><span class="lane-key">K</span></div>
+            <div class="judge-line"></div>
+          </div>
+          <div class="empty-state" id="emptyState">
+            <div class="empty-rings"></div>
+            <div class="empty-title">导入音频开始</div>
+            <div class="empty-sub">点击“上传音频”或直接把音频拖进来</div>
+          </div>
+          <!-- Combo 显示：data-position 可切换 right / top / left，不遮挡轨道与判定线 -->
+          <div class="combo-display is-idle" id="comboDisplay" data-position="right" aria-live="polite" aria-label="连击 0">
+            <div class="combo-number" id="comboNumber"></div>
+            <div class="combo-caption">COMBO</div>
+            <div class="combo-shards" id="comboShards" aria-hidden="true"></div>
+          </div>
+        </section>
+
+        <!-- 分析可视化：默认隐藏，勾选底部“分析可视化”后显示 -->
+        <aside class="analysis-viz-panel" id="analysisVizPanel" hidden>
+          <div class="debug-title">采音候选 · 频段代理标签 <span class="debug-badge" id="analysisVizStats">—</span></div>
+          <canvas id="analysisVizCanvas" width="640" height="120"></canvas>
+          <div class="analysis-viz-legend" id="analysisVizLegend"></div>
+        </aside>
+
+        <!-- 调试面板：默认隐藏，勾选底部“调试”后显示 -->
+        <aside class="debug-panel" id="debugPanel" hidden>
+          <div class="debug-col">
+            <div class="debug-title">最近判定 <span class="debug-badge" id="debugAnomaly">异常 0</span></div>
+            <div class="debug-list" id="debugRecent">等待判定…</div>
+          </div>
+          <div class="debug-col">
+            <div class="debug-title">可判定 note <span class="debug-badge" id="debugMode">无尾判</span></div>
+            <div class="debug-list" id="debugPending">等待谱面…</div>
+          </div>
+          <div class="debug-col">
+            <div class="debug-title">Combo <span class="debug-badge" id="debugCombo">0 / 0</span></div>
+            <div class="debug-list" id="debugComboHolds">无活跃 Hold</div>
+          </div>
+        </aside>
+
+        <!-- 流速设置：approachTime 只改视觉映射，不影响判定 / 音频 / 谱面 -->
+        <section class="speed-panel" aria-labelledby="speedPanelTitle">
+          <div class="speed-control">
+            <div class="speed-head">
+              <span class="speed-title" id="speedPanelTitle">流速 <strong id="speedValue">1.0x</strong></span>
+              <span class="speed-time" id="approachTimeValue">下落时间 0.80s</span>
+            </div>
+            <input
+              id="speedRange"
+              class="speed-range"
+              type="range"
+              min="0.5"
+              max="3"
+              step="0.1"
+              value="1"
+              aria-label="流速倍率，0.5 到 3.0 倍"
+              aria-describedby="approachTimeValue"
+            />
+            <div class="speed-scale" aria-hidden="true">
+              <span>0.5x 慢</span><span>1.0x 标准</span><span>3.0x 快</span>
+            </div>
+            <div class="speed-presets" role="group" aria-label="流速快捷设置">
+              <button class="btn tiny" type="button" data-speed="0.8">慢 0.8x</button>
+              <button class="btn tiny" type="button" data-speed="1">标准 1.0x</button>
+              <button class="btn tiny" type="button" data-speed="1.6">快 1.6x</button>
+            </div>
+          </div>
+          <div class="speed-preview">
+            <div class="preview-caption">PREVIEW · 实时流速示意</div>
+            <div class="preview-stage" id="previewStage">
+              <div class="preview-lane"><span class="preview-note" data-time="0.5" style="--preview-color: var(--cyan)"></span></div>
+              <div class="preview-lane"><span class="preview-note is-hold" data-time="1.1" data-duration="0.38" style="--preview-color: var(--pink)"><i class="preview-hold-body"></i></span></div>
+              <div class="preview-lane"><span class="preview-note" data-time="0.85" style="--preview-color: var(--lime)"></span></div>
+              <div class="preview-lane"><span class="preview-note" data-time="1.55" style="--preview-color: var(--amber)"></span></div>
+              <div class="preview-judge" id="previewJudge"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 判定校准：符号约定 + 重新校准 + 手动微调 -->
+        <section class="calibration-settings" aria-labelledby="calibSettingsTitle">
+          <div class="calib-settings-head">
+            <span class="calib-settings-title" id="calibSettingsTitle">判定校准
+              <span class="calib-status" id="offsetStatus">未校准</span>
+            </span>
+            <button class="btn tiny" id="recalibrateBtn" type="button">重新校准</button>
+          </div>
+          <div class="calib-settings-row">
+            <label for="offsetRange">手动微调</label>
+            <input id="offsetRange" class="offset-range" type="range" min="-150" max="150" step="5"
+              value="0" aria-label="判定偏移，-150 到正 150 毫秒" />
+            <output id="offsetValue" for="offsetRange">0ms</output>
+          </div>
+          <div class="calib-hint">正值 = 按晚补偿（输入前移） · 负值 = 按早补偿 · 判定窗口与音频时钟不变</div>
+        </section>
+
+        <!-- Combo 计连参数：tick 间隔与有尾判宽限窗口 -->
+        <section class="combo-settings" aria-labelledby="comboSettingsTitle">
+          <div class="combo-settings-head">
+            <span class="combo-settings-title" id="comboSettingsTitle">COMBO / 计连设置</span>
+            <span class="combo-settings-note">Tap / Chord 每 note +1 · Miss 清零</span>
+          </div>
+          <div class="combo-settings-row">
+            <label for="comboTickRange">Hold 计连间隔</label>
+            <input id="comboTickRange" type="range" min="0.25" max="2" step="0.25" value="1"
+              aria-label="Hold 每满多少秒加一连击" />
+            <output id="comboTickValue" for="comboTickRange">1.00s</output>
+            <button class="btn tiny" id="comboBeatBtn" type="button" title="按当前谱面 BPM 设为每拍 +1">每拍</button>
+          </div>
+          <div class="combo-settings-row" id="comboGraceRow" hidden>
+            <label for="comboGraceRange">尾判窗口</label>
+            <input id="comboGraceRange" type="range" min="40" max="120" step="10" value="80"
+              aria-label="以 tailTime 为中心的松手判定窗口半宽（毫秒）" />
+            <output id="comboGraceValue" for="comboGraceRange">±80ms</output>
+          </div>
+        </section>
+
+        <!-- 指法难度：三档约束 + 手型白名单开关，生成谱面时生效 -->
+        <section class="finger-settings" aria-labelledby="fingerSettingsTitle">
+          <div class="finger-settings-head">
+            <span class="finger-settings-title" id="fingerSettingsTitle">指法难度
+              <strong id="fingerMaxKeys">最多 3 键</strong>
+            </span>
+            <span class="finger-settings-note" id="fingerDescription">最多三个键，三键每 8 小节不超过 2 次</span>
+          </div>
+          <div class="finger-presets" role="group" aria-label="指法难度">
+            <button class="btn tiny" type="button" data-finger="two" aria-pressed="false"
+              title="任意时刻最多同时按两个键">双指</button>
+            <button class="btn tiny" type="button" data-finger="standard" aria-pressed="true"
+              title="任意时刻最多同时按三个键，三键每 8 小节不超过 2 次">标准</button>
+            <button class="btn tiny" type="button" data-finger="multi" aria-pressed="false"
+              title="任意时刻最多同时按五个键（4 轨物理上限为 4）">多指</button>
+          </div>
+          <label class="check finger-shape" title="只允许相邻或对称轨道组合，如 1-2 / 2-3 / 3-4 / 1-4">
+            <input id="handShapeToggle" type="checkbox" checked /> 手型约束（相邻 / 对称）
+          </label>
+          <div class="finger-hint" id="fingerComboHint">当前组合：Normal + 标准 · 预计同时按键上限 ≤3 · 预计 NPM 85～115</div>
+          <div class="finger-hint" id="fingerHint">设置已保存，下次生成谱面生效 · 双指：最多一个 Hold + 一个 Tap，或两个 Hold</div>
+        </section>
+
+        <!-- 轨道数：4 / 6 轨共用同一套生成、判定与渲染逻辑 -->
+        <section class="lane-settings" aria-labelledby="laneSettingsTitle">
+          <div class="lane-settings-head">
+            <span class="lane-settings-title" id="laneSettingsTitle">轨道数
+              <strong id="laneCountLabel">6 轨</strong>
+            </span>
+            <span class="lane-settings-note">切换后重新生成谱面生效；旧版 4 轨谱面会自动迁移到 6 轨</span>
+          </div>
+          <div class="lane-count-options" role="group" aria-label="轨道数">
+            <button class="btn tiny lane-count-option" type="button" data-lane-count="4" aria-pressed="false">4 轨 · D F J K</button>
+            <button class="btn tiny lane-count-option" type="button" data-lane-count="6" aria-pressed="true">6 轨 · D F G J K L</button>
+          </div>
+          <div class="lane-key-caption">自定义键位（点击输入框后按新键；重复键会自动回退到默认值）</div>
+          <div class="lane-key-inputs" id="laneKeyInputs"></div>
+          <div class="lane-hint" id="laneHint">键位与轨道数保存在本机，下次打开自动恢复。</div>
+        </section>
+
+        <!-- 全屏游玩区域缩放：未播放时双击空白处切换 100% / 85% / 70% -->
+        <section class="play-zoom-settings" aria-labelledby="playZoomSettingsTitle">
+          <div class="finger-settings-head">
+            <span class="finger-settings-title" id="playZoomSettingsTitle">全屏游玩区域缩放</span>
+            <span class="finger-settings-note">全屏未播放时双击空白处切换 · 播放中锁定</span>
+          </div>
+          <button class="btn tiny" id="playZoomUnlockBtn" type="button">解锁缩放调整</button>
+        </section>
+
+        <!-- 谱面难度：四档并列，共用同一份音频特征，只改变筛选与配额 -->
+        <section class="chart-difficulty-settings" aria-labelledby="chartDifficultyTitle">
+          <div class="chart-difficulty-head">
+            <span class="chart-difficulty-title" id="chartDifficultyTitle">谱面难度</span>
+            <span class="chart-difficulty-hint" id="chartDifficultyHint">Normal · 约 100 NPM · 推荐标准</span>
+          </div>
+          <div class="chart-difficulty-options" role="group" aria-label="谱面难度">
+            <button class="chart-difficulty-option" type="button" data-chart-difficulty="easy">
+              <span class="chart-difficulty-name">Easy</span>
+              <span class="chart-difficulty-desc">约 60 NPM · 推荐双指</span>
+            </button>
+            <button class="chart-difficulty-option" type="button" data-chart-difficulty="normal">
+              <span class="chart-difficulty-name">Normal</span>
+              <span class="chart-difficulty-desc">约 100 NPM · 推荐标准</span>
+            </button>
+            <button class="chart-difficulty-option" type="button" data-chart-difficulty="hard">
+              <span class="chart-difficulty-name">Hard</span>
+              <span class="chart-difficulty-desc">约 150 NPM · 推荐多指</span>
+            </button>
+            <button class="chart-difficulty-option" type="button" data-chart-difficulty="expert">
+              <span class="chart-difficulty-name">Expert</span>
+              <span class="chart-difficulty-desc">200 NPM · 跨手型、推荐严格判定</span>
+            </button>
+            <button class="chart-difficulty-option" type="button" data-chart-difficulty="master">
+              <span class="chart-difficulty-name">Master</span>
+              <span class="chart-difficulty-desc">高密度、多指硬性要求、推荐严格判定</span>
+            </button>
+          </div>
+          <div class="chart-difficulty-judge">判定窗口由底部「判定」统一决定；难度只提供推荐值。</div>
+        </section>
+
+        <!-- 谱面库：保存 / 我的谱面 / 游玩记录，拖入 .json 可直接重玩 -->
+        <section class="library-settings" aria-labelledby="librarySettingsTitle">
+          <div class="library-settings-head">
+            <span class="library-settings-title" id="librarySettingsTitle">谱面库 / 游玩记录</span>
+            <span class="library-settings-note">谱面只存 meta 与 notes，不嵌音频 · 拖入 .json 可重玩</span>
+          </div>
+          <div class="library-actions" role="group" aria-label="谱面库操作">
+            <button class="btn tiny" id="saveChartBtn" type="button" disabled>保存谱面</button>
+            <button class="btn tiny" id="openLibraryBtn" type="button">我的谱面</button>
+            <button class="btn tiny" id="openRecordsBtn" type="button">游玩记录</button>
+          </div>
+          <input type="file" id="chartAudioInput" accept="audio/*,.mp3,.wav,.ogg" hidden />
+          <div class="audio-prompt" id="audioPrompt" hidden>
+            <span id="audioPromptText">谱面已加载，请选择对应的音频文件。</span>
+            <button class="btn tiny" id="audioPromptPickBtn" type="button">选择音频</button>
+            <button class="btn tiny" id="audioPromptReuseBtn" type="button" hidden>使用上次关联的音频</button>
+          </div>
+        </section>
+
+        <!-- 自定义打击音效：七个槽位独立导入，折叠式工程制图排版 -->
+        <section class="hitsound-settings" id="hitSoundSettings" aria-labelledby="hitSoundTitle">
+          <div class="hitsound-settings-head">
+            <span class="hitsound-settings-title" id="hitSoundTitle">打击音效
+              <span class="hitsound-status" id="hitSoundStatus">全部默认</span>
+            </span>
+            <button class="btn tiny" id="hitSoundToggle" type="button" aria-expanded="false"
+              aria-controls="hitSoundBody">展开</button>
+          </div>
+          <div class="hitsound-body" id="hitSoundBody" hidden>
+            <div class="hitsound-global">
+              <label class="hitsound-global-row" for="hitSoundVolume">
+                <span>音效音量</span>
+                <input id="hitSoundVolume" type="range" min="0" max="100" value="90"
+                  aria-label="打击音效全局音量，0 到 100" />
+                <output id="hitSoundVolumeValue" for="hitSoundVolume">90%</output>
+              </label>
+              <label class="check" title="关闭时所有音效统一裁到 120ms；开启后只做淡出">
+                <input id="hitSoundKeepRaw" type="checkbox" /> 保留原始长度
+              </label>
+              <label class="check" title="默认关闭：Hold 只在头部响一次；开启后 tick / tail 仅在导入自定义音效时播放">
+                <input id="hitSoundHoldContinuous" type="checkbox" /> Hold 持续音效
+              </label>
+            </div>
+            <div class="hitsound-slots" id="hitSoundSlots"></div>
+            <div class="hitsound-actions" role="group" aria-label="打击音效批量操作">
+              <button class="btn tiny" id="hitSoundRestoreAll" type="button">一键恢复全部默认</button>
+              <button class="btn tiny" id="hitSoundClearAll" type="button">清空所有自定义音效</button>
+              <span class="hitsound-note">音频仅存本机浏览器 IndexedDB · 不上传 · Tap 默认音为本地资源，失败时回退合成音</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 底部：控制条 -->
+        <footer class="controls">
+          <input type="file" id="audioInput" accept="audio/*,.mp3,.wav,.ogg" multiple hidden />
+          <input type="file" id="coverInput" accept="image/*" hidden />
+          <button class="btn" id="audioBtn" type="button">上传音频</button>
+          <button class="btn" id="testBtn" type="button">测试音频</button>
+          <button class="btn" id="coverBtn" type="button">上传封面</button>
+          <button class="btn primary" id="generateBtn" type="button" disabled>生成谱面</button>
+
+          <label class="difficulty judge-settings" title="判定窗口唯一来源：宽松 ±55/±95/±140ms，标准 ±40/±75/±110ms，严格 ±35/±65/±95ms，自定义可分别设置三档">
+            <span>判定</span>
+            <select id="difficulty">
+              <option value="lenient">宽松</option>
+              <option value="standard" selected>标准</option>
+              <option value="strict">严格</option>
+              <option value="custom">自定义</option>
+              <option value="expert" hidden>Expert 严格（旧谱兼容）</option>
+            </select>
+            <small class="judge-hint" id="judgePresetHint">已按难度推荐设置为标准，可手动更改。</small>
+            <div class="judge-custom-row" id="customJudgeRow" hidden>
+              <label>Perfect <input id="judgePerfect" type="number" min="20" max="60" step="1" value="40" />ms</label>
+              <label>Great <input id="judgeGreat" type="number" min="40" max="100" step="1" value="75" />ms</label>
+              <label>Good <input id="judgeGood" type="number" min="60" max="150" step="1" value="110" />ms</label>
+            </div>
+            <output class="judge-window-value" id="judgeWindowValue">当前生效：±40 / ±75 / ±110ms</output>
+          </label>
+
+          <!-- 兼容旧入口与文件回显：主界面改用上方三档并列按钮 -->
+          <label class="difficulty" id="chartDifficultyLegacy" title="谱面难度：控制最小间隔、Hold/Chord 比例与双押频率" hidden>
+            <span>谱面</span>
+            <select id="chartDifficulty">
+              <option value="easy">Easy</option>
+              <option value="normal" selected>Normal</option>
+              <option value="hard">Hard</option>
+              <option value="expert">Expert</option>
+            </select>
+          </label>
+
+          <label class="difficulty" title="无尾判：按住到结束即可，中途松手断连；有尾判：末尾需在窗口内松手">
+            <span>长条模式</span>
+            <select id="tailMode">
+              <option value="no-tail" selected>无尾判</option>
+              <option value="with-tail">有尾判（实验）</option>
+              <option value="allow-release">允许中间松手</option>
+            </select>
+            <small class="hold-mode-hint" id="holdModeHint">按住到结束即可，末尾不需要卡时机松手；中途松手会断连。</small>
+          </label>
+
+          <label class="check" title="按住到 Hold 尾部附近给一次非惩罚性反馈，不影响判定与分数">
+            <input id="completionBonus" type="checkbox" /> 完整度奖励
+          </label>
+
+          <label class="check" title="播放时背景封面随低频极轻微缩放呼吸（1.0～1.03）">
+            <input id="coverBreath" type="checkbox" checked /> 封面呼吸
+          </label>
+
+          <label class="check" title="高物量谱面在移动端 / 低端设备自动开启：关闭背景频段响应与实时模糊，减少粒子、阴影与 Hold 动画，可明显提升流畅度">
+            <input id="perfLowFx" type="checkbox" /> 低特效（高物量更流畅）
+          </label>
+
+          <label class="check" title="关闭 Hold 持续体的阴影/发光/滤镜/尾巴脉冲；移动端默认开启">
+            <input id="perfHoldFx" type="checkbox" /> 简化 Hold 特效
+          </label>
+
+          <label class="check" title="显示最近判定、可判定列表与重复判定异常">
+            <input id="debugToggle" type="checkbox" /> 调试
+          </label>
+
+          <label class="check" title="在波形上按音源标签着色显示采音候选点（不影响游玩）">
+            <input id="analysisVizToggle" type="checkbox" /> 分析可视化
+          </label>
+
+          <div class="manual-group" id="manualGroup">
+            <label for="manualBpm">手动 BPM</label>
+            <input id="manualBpm" type="number" min="60" max="180" step="1" value="120" />
+            <button class="btn tiny" id="tapBtn" type="button" title="连续点击 4–6 次取平均间隔">Tap Tempo</button>
+            <button class="btn tiny" id="manualBtn" type="button">兜底生成</button>
+            <label class="check" title="不跑自动识别，直接用上面填写的 BPM 生成谱面">
+              <input id="skipAuto" type="checkbox" /> 跳过自动分析
+            </label>
+          </div>
+
+          <div class="volume">
+            <span>音量</span>
+            <input id="volume" type="range" min="0" max="100" value="80" aria-label="音量" />
+          </div>
+          <button class="btn" id="finishBtn" type="button" title="手动结束当前曲目并打开结算（End）">结束结算</button>
+          <div class="time-readout" id="timeReadout">00:00 / 00:00</div>
+        </footer>
+      </main>
+    </div>
+
+    <!-- 生成谱面设置弹窗：点击生成后必须先确认四项参数，取消不生成 -->
+    <div class="library-overlay generate-overlay" id="generateDialog" hidden>
+      <section class="library-card generate-card" role="dialog" aria-modal="true" aria-labelledby="generateDialogTitle" aria-describedby="generateDialogIntro">
+        <div class="library-topline">
+          <span id="generateDialogTitle">GENERATE / 谱面生成设置</span>
+          <small>方向键选择 · Enter 生成 · Esc 取消</small>
+        </div>
+        <p class="generate-intro" id="generateDialogIntro">确认后按当前四项设置生成谱面；设置写入本机，下次打开自动恢复。取消不会生成。</p>
+
+        <section class="generate-group" aria-labelledby="generateLaneTitle">
+          <div class="generate-group-head">
+            <span id="generateLaneTitle">轨道数</span>
+            <small>4 轨沿用旧版排版 · 6 轨为 D F G J K L</small>
+          </div>
+          <div class="generate-options" role="group" aria-label="轨道数">
+            <button class="generate-option" type="button" data-gen-lane="4"><b>4 轨</b><span>D F J K</span><small>旧版 520px 排版，四键布局</small></button>
+            <button class="generate-option" type="button" data-gen-lane="6"><b>6 轨</b><span>D F G J K L</span><small>六键布局，支持更多手型</small></button>
+          </div>
+        </section>
+
+        <section class="generate-group" aria-labelledby="generateFingerTitle">
+          <div class="generate-group-head">
+            <span id="generateFingerTitle">指法</span>
+            <small>手型约束沿用主界面当前设置</small>
+          </div>
+          <div class="generate-options" role="group" aria-label="指法">
+            <button class="generate-option" type="button" data-gen-finger="two"><b>双指</b><span>任意时刻最多同时按 2 个键</span><small>谱面偏稀疏，适合入门</small></button>
+            <button class="generate-option" type="button" data-gen-finger="standard"><b>标准</b><span>任意时刻最多同时按 3 个键</span><small>兼顾密度与手感</small></button>
+            <button class="generate-option" type="button" data-gen-finger="multi"><b>多指</b><span>任意时刻最多同时按 5 个键（4 轨最多 4）</span><small>Master 额外要求多指组合比例</small></button>
+          </div>
+        </section>
+
+        <section class="generate-group" aria-labelledby="generateChartTitle">
+          <div class="generate-group-head">
+            <span id="generateChartTitle">难度</span>
+            <small>共用同一份音频分析，只改变密度与音符构成</small>
+          </div>
+          <div class="generate-options" role="group" aria-label="难度">
+            <button class="generate-option" type="button" data-gen-chart="easy"><b>Easy</b><span>稀疏强拍 · 每小节 ≤5 note</span><small>最小间隔 200ms</small></button>
+            <button class="generate-option" type="button" data-gen-chart="normal"><b>Normal</b><span>标准密度 · 每小节 ≤10 note</span><small>最小间隔 150ms</small></button>
+            <button class="generate-option" type="button" data-gen-chart="hard"><b>Hard</b><span>密集切分 · 每小节 ≤14 note</span><small>最小间隔 110ms</small></button>
+            <button class="generate-option" type="button" data-gen-chart="expert"><b>Expert</b><span>高密度 / 跨手型 · 每小节 ≤18 note</span><small>最小间隔 90ms</small></button>
+            <button class="generate-option" type="button" data-gen-chart="master"><b>Master</b><span>250～310 NPM · 多指硬性要求</span><small>最小间隔 80ms · 推荐严格判定</small></button>
+          </div>
+        </section>
+
+        <section class="generate-group" aria-labelledby="generateJudgeTitle">
+          <div class="generate-group-head">
+            <span id="generateJudgeTitle">判定</span>
+            <small>唯一来源为底部设置面板；难度只提供推荐值 <span id="generateJudgeWindow">±40 / ±75 / ±110ms</span></small>
+          </div>
+          <div class="generate-options" role="group" aria-label="判定">
+            <button class="generate-option" type="button" data-gen-judge="lenient"><b>宽松</b><span>±55 / 95 / 140ms</span><small>最宽容，适合新手</small></button>
+            <button class="generate-option" type="button" data-gen-judge="standard"><b>标准</b><span>±40 / 75 / 110ms</span><small>默认判定窗口</small></button>
+            <button class="generate-option" type="button" data-gen-judge="strict"><b>严格</b><span>±35 / 65 / 95ms</span><small>收紧 Perfect / Great</small></button>
+            <button class="generate-option" type="button" data-gen-judge="custom"><b>自定义</b><span>面板设定三档窗口</span><small>20～60 / 40～100 / 60～150ms</small></button>
+          </div>
+        </section>
+
+        <section class="generate-group" aria-labelledby="generateStrengthTitle">
+          <div class="generate-group-head">
+            <span id="generateStrengthTitle">密度强度修正</span>
+            <small>按每小节局部强度动态修正物量；关闭后只按段落基准生成，便于 A/B 对比</small>
+          </div>
+          <label class="generate-toggle" for="genStrengthCorrection">
+            <input id="genStrengthCorrection" type="checkbox" checked />
+            <span>开启强度修正（段落基准作为下限 / 上限）</span>
+          </label>
+        </section>
+
+        <p class="generate-hint" id="generateHint" hidden></p>
+        <p class="generate-error" id="generateError" role="alert" hidden></p>
+        <div class="generate-actions">
+          <button class="btn" id="generateCancelBtn" type="button">取消</button>
+          <button class="btn primary" id="generateConfirmBtn" type="button">开始生成</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="drop-overlay" id="dropOverlay">松开以导入音频 / 封面 / .json 谱面</div>
+
+    <!-- 全屏校准面板：首次进入自动显示，Esc 可跳过 -->
+    <div class="calibration-overlay" id="calibrationOverlay" hidden>
+      <section class="calibration-card" role="dialog" aria-modal="true" aria-labelledby="calibTitle">
+        <div class="calib-topline">
+          <span>CALIBRATION / 判定延迟校准</span>
+          <span class="calib-step" id="calibStep">STEP 1 / 3</span>
+        </div>
+
+        <div class="calib-stage" id="calibIntro">
+          <h2 id="calibTitle">校准你的输入延迟</h2>
+          <p>120 BPM 节拍器共 16 拍：前 4 拍预备，后 12 拍跟拍采样。</p>
+          <p>跟着节拍音按 <kbd>空格</kbd> 或点击画面；点击广播会与最近的理论拍点比较，取中位数作为判定偏移。</p>
+          <p class="calib-sub">至少 6 次有效点击（偏差 ≤ 200ms）才会计算；全程本地完成，不发送任何数据。</p>
+          <div class="calib-actions">
+            <button class="btn primary" id="calibStartBtn" type="button">开始校准</button>
+            <button class="btn" id="calibSkipBtn" type="button">跳过校准（Esc）</button>
+          </div>
+        </div>
+
+        <div class="calib-stage" id="calibRunning" hidden>
+          <div class="calib-cue">
+            <div class="calib-ring" id="calibRing"></div>
+            <div class="calib-cross-h"></div>
+            <div class="calib-cross-v"></div>
+            <div class="calib-beat-label" id="calibBeatLabel">预备 1 / 4</div>
+          </div>
+          <div class="calib-feedback" id="calibFeedback">预备 4 拍后开始记录…</div>
+          <div class="calib-progress" id="calibProgress">有效 0 / 6</div>
+          <button class="btn tiny" id="calibSkipRunningBtn" type="button">跳过（Esc）</button>
+        </div>
+
+        <div class="calib-stage" id="calibResult" hidden>
+          <h2 id="calibResultTitle">校准完成</h2>
+          <div class="calib-result-value" id="calibResultValue">0ms</div>
+          <p class="calib-result-detail" id="calibResultDetail"></p>
+          <div class="calib-samples" id="calibSamples"></div>
+          <div class="calib-manual" id="calibManual" hidden>
+            <label for="calibManualRange">手动微调（步进 5ms）</label>
+            <input id="calibManualRange" type="range" min="-150" max="150" step="5" value="0" aria-label="手动微调判定偏移" />
+            <output id="calibManualValue" for="calibManualRange">0ms</output>
+          </div>
+          <div class="calib-actions">
+            <button class="btn primary" id="calibAcceptBtn" type="button">接受</button>
+            <button class="btn" id="calibRetryBtn" type="button">重测</button>
+            <button class="btn" id="calibManualBtn" type="button">手动微调</button>
+          </div>
+          <button class="btn tiny" id="calibSkipResultBtn" type="button">跳过（Esc）</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- 全屏结算面板：工程制图风细线，复用玻璃样式与同一张封面背景 -->
+    <div class="result-overlay" id="resultOverlay" hidden>
+      <section class="result-card" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+        <div class="result-topline">
+          <span id="resultTitle">RESULT / 演奏结算</span>
+          <button class="btn tiny" id="resultSkipBtn" type="button">跳过动画</button>
+        </div>
+
+        <div class="result-head">
+          <div class="result-cover" id="resultCoverBox">
+            <img id="resultCover" alt="专辑封面" />
+            <div class="result-cover-fallback" id="resultCoverFallback">NO ART</div>
+          </div>
+          <div class="result-meta">
+            <div class="result-song" id="resultSong">未命名曲目</div>
+            <div class="result-sub"><span id="resultDifficulty">Normal</span> · <span id="resultBpm">-- BPM</span></div>
+            <div class="result-sub" id="resultJudgeMode">判定 --</div>
+          </div>
+        </div>
+
+        <div class="result-grade-wrap">
+          <div class="result-grade" id="resultGrade"></div>
+          <div class="result-grade-caption">RANK</div>
+          <div class="result-rank-tags" id="resultRankTags" hidden></div>
+          <div class="result-rank-line" id="resultRankLine">准确率 0.0% · 最大连击 0/0</div>
+          <div class="result-rank-counts" id="resultRankCounts">P 0 · GR 0 · G 0 · M 0</div>
+          <div class="result-rank-reason" id="resultRankReason"></div>
+        </div>
+
+        <div class="result-summary">
+          <div class="result-stat"><span>MAX COMBO</span><b id="resultMaxCombo">0</b></div>
+          <div class="result-stat"><span>ACCURACY</span><b id="resultAccuracy">0.00%</b></div>
+        </div>
+
+        <div class="result-counts" aria-label="判定统计">
+          <div class="result-count"><span>PERFECT</span><b id="resultPerfect">0</b></div>
+          <div class="result-count"><span>GREAT</span><b id="resultGreat">0</b></div>
+          <div class="result-count"><span>GOOD</span><b id="resultGood">0</b></div>
+          <div class="result-count"><span>MISS</span><b id="resultMiss">0</b></div>
+        </div>
+
+        <div class="result-regen" id="resultRegenPanel">
+          <div class="result-regen-title">二次游玩设置 · 切换后自动重新生成谱面</div>
+          <div class="result-regen-row">
+            <span class="result-regen-label">轨道数</span>
+            <div class="lane-count-options" role="group" aria-label="二次游玩轨道数">
+              <button class="btn tiny lane-count-option" type="button" data-regen-lane-count="4">4 轨</button>
+              <button class="btn tiny lane-count-option" type="button" data-regen-lane-count="6">6 轨</button>
+            </div>
+          </div>
+        </div>
+        <div class="result-actions">
+          <button class="btn" id="resultReplayBtn" type="button">重玩</button>
+          <button class="btn" id="resultNextBtn" type="button" hidden>下一首</button>
+          <button class="btn" id="resultBackBtn" type="button">返回菜单</button>
+        </div>
+        <div class="result-foot" id="resultScoreLine">SCORE 0.000</div>
+      </section>
+    </div>
+
+    <!-- 全屏谱面库 / 游玩记录：细线工程制图风，复用封面背景与玻璃变量 -->
+    <div class="library-overlay" id="libraryOverlay" hidden>
+      <section class="library-card" role="dialog" aria-modal="true" aria-labelledby="libraryTitle">
+        <div class="library-topline">
+          <span id="libraryTitle">LIBRARY / 谱面库与游玩记录</span>
+          <button class="btn tiny" id="closeLibraryBtn" type="button">关闭（Esc）</button>
+        </div>
+
+        <div class="library-tabs" role="tablist" aria-label="库视图">
+          <button class="library-tab active" id="tabChartsBtn" type="button" role="tab" aria-selected="true">我的谱面</button>
+          <button class="library-tab" id="tabRecordsBtn" type="button" role="tab" aria-selected="false">游玩记录</button>
+        </div>
+
+        <div class="library-panel" id="chartListPanel" role="tabpanel">
+          <div class="library-summary" id="chartListSummary">本地谱面 0 / 20</div>
+          <div class="library-list" id="chartList"><div class="library-empty">还没有保存的谱面</div></div>
+        </div>
+
+        <div class="library-panel" id="recordListPanel" role="tabpanel" hidden>
+          <div class="record-filter-row">
+            <label for="recordFilter">按歌名筛选</label>
+            <input id="recordFilter" type="search" placeholder="输入歌名或难度…" maxlength="80" />
+            <button class="btn tiny" id="clearRecordsBtn" type="button">清空记录</button>
+          </div>
+          <div class="clear-confirm" id="clearConfirm" hidden>
+            <span>将删除全部游玩记录，且无法恢复。</span>
+            <button class="btn tiny" id="clearConfirmYes" type="button">确认清空</button>
+            <button class="btn tiny" id="clearConfirmNo" type="button">取消</button>
+          </div>
+          <div class="library-list" id="recordList"><div class="library-empty">还没有游玩记录</div></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 打击音效导入 / 试听 / 恢复的即时反馈 -->
+    <div class="hitsound-toast-stack" id="toastStack" aria-live="polite"></div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
