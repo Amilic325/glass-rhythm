@@ -1,8 +1,8 @@
 import { defineConfig } from 'vite';
 
-// base: './' 让构建产物 dist/index.html 可以直接被静态服务器托管在任意子路径。
+// base 需与 GitHub 仓库名完全一致（大小写敏感）：https://<user>.github.io/<repo>/
 export default defineConfig({
-  base: './',
+  base: '/glass-rhythm/',
   server: {
     port: 5173,
     open: true,

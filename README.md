@@ -42,9 +42,9 @@ npm install
 ## 运行方式
 
 ```bash
-npm run dev                # 开发服务器，默认 http://localhost:5173
+npm run dev                # 开发服务器；base 为 /glass-rhythm/，访问 http://localhost:5173/glass-rhythm/
 npm run typecheck          # TypeScript 类型检查
-npm run build              # 类型检查 + 构建到 dist/（base: './'，可放任意静态目录）
+npm run build              # 类型检查 + 构建到 dist/（base: '/glass-rhythm/'，用于 GitHub Pages）
 npm run preview            # 本地预览 dist/ 构建产物
 npm run build:standalone   # 生成单文件 standalone.html（内联 CSS/JS/默认音效）
 ```
@@ -60,6 +60,14 @@ node tests/verify-cover-apic.mjs   # 验证真实 jsmediatags 解析带 APIC 的
 > 专项性能探针（`tests/perf/*`）仅在开发机使用：它们依赖本地生成的探针页与基线快照，这些文件不入库，因此不属于从零 clone 后的运行链。
 
 `dist/` 与 `standalone.html` 都是构建产物：前者用于静态部署，后者双击即可离线游玩。
+
+## 在线演示（GitHub Pages）
+
+仓库推送到 `main` 分支后，在 GitHub 仓库 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**。`.github/workflows/deploy.yml` 会在每次 push 到 `main`（或手动触发）时执行 `npm ci` + `npm run build` 并发布 `dist/`。
+
+部署完成后访问：https://Amilic325.github.io/glass-rhythm/
+
+> 以上地址为按仓库名推导的访问地址，以实际部署地址为准；首次启用 Pages 可能需要几分钟生效。若页面空白，优先确认 `vite.config.ts` 的 `base` 与仓库名完全一致（大小写敏感）。
 
 ## 使用说明
 

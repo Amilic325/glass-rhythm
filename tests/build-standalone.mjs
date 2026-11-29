@@ -15,8 +15,10 @@ const cssTag = html.match(/<link[^>]+href="([^"]+\.css)"[^>]*>/);
 const jsTag = html.match(/<script[^>]+src="([^"]+\.js)"[^>]*><\/script>/);
 if (!cssTag || !jsTag) throw new Error('未找到 dist 中的 CSS/JS 资源，请先运行 npm run build');
 
-const css = readFileSync(join(distDir, cssTag[1].replace(/^\.\//, '')), 'utf8');
-const js = readFileSync(join(distDir, jsTag[1].replace(/^\.\//, '')), 'utf8');
+// Vite base 可能是 './' 或 '/glass-rhythm/'；dist 内的实际文件路径不带 base 前缀。
+const toDistPath = (ref) => join(distDir, ref.replace(/^\.\//, '').replace(/^.*?(?=assets\/)/, ''));
+const css = readFileSync(toDistPath(cssTag[1]), 'utf8');
+const js = readFileSync(toDistPath(jsTag[1]), 'utf8');
 const wavBase64 = readFileSync(join(root, 'public', 'test-beat-120bpm.wav')).toString('base64');
 // 新默认 Tap 音作为静态资源随构建内联；源码不硬编码 base64，浏览器端按全局注入或 fetch 加载。
 const tapBase64 = readFileSync(join(root, 'public', 'sounds', 'tap-default.wav')).toString('base64');
