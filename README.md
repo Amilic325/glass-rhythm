@@ -55,8 +55,9 @@ npm run build:standalone   # 生成单文件 standalone.html（内联 CSS/JS/默
 npm run test:audio         # 重新生成自制无版权测试音频 public/test-beat-120bpm.wav
 npm run test:smoke         # 端到端冒烟：分析 → 谱面 → 播放 → 下落 → 命中
 node tests/verify-cover-apic.mjs   # 验证真实 jsmediatags 解析带 APIC 的 MP3
-node tests/perf/idle-probe.mjs --file=tests/perf/fps60-probe.html --difficulty=master --throttle=4 --only=baseline
 ```
+
+> 专项性能探针（`tests/perf/*`）仅在开发机使用：它们依赖本地生成的探针页与基线快照，这些文件不入库，因此不属于从零 clone 后的运行链。
 
 `dist/` 与 `standalone.html` 都是构建产物：前者用于静态部署，后者双击即可离线游玩。
 
