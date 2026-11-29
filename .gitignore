@@ -1,0 +1,84 @@
+# ============================================================
+# 依赖与构建产物（GitHub 仓库不提交）
+# ============================================================
+node_modules/
+.pnpm-store/
+dist/
+build/
+.vite/
+*.tsbuildinfo
+# 单文件发布版由 npm run build:standalone 生成
+standalone.html
+
+# ============================================================
+# 本地环境与系统文件
+# ============================================================
+.env
+.env.*
+!.env.example
+*.local
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ============================================================
+# 本地测试音频 / 用户导入素材 / 录屏（一律不入库）
+# ============================================================
+public/*.mp3
+public/*.wav
+public/*.ogg
+public/*.m4a
+public/*.aac
+public/*.flac
+public/*.opus
+public/**/*.mp3
+public/**/*.wav
+public/**/*.ogg
+public/**/*.m4a
+public/**/*.aac
+public/**/*.flac
+public/**/*.opus
+# 唯一保留的自有 / 已授权短打击音，请作者确认授权
+!public/sounds/tap-default.wav
+
+public/*.jpg
+public/*.jpeg
+public/*.png
+public/*.webp
+public/**/*.jpg
+public/**/*.jpeg
+public/**/*.png
+public/**/*.webp
+**/cover*.jpg
+**/cover*.jpeg
+**/cover*.png
+**/cover*.webp
+*.mp4
+*.webm
+*.mov
+
+# ============================================================
+# 测试脚本的运行产物 / 云端快照 / 临时 bundle（只提交 .mjs/.ts 脚本）
+# ============================================================
+tests/**/_*/
+tests/**/.*.mjs
+tests/**/.*.js
+tests/.*.mjs
+tests/_*.js
+tests/perf/_*
+tests/**/*.txt
+tests/_check_*.mjs
+tests/_submit_gen.mjs
+tests/_submit_entry.ts
+tests/**/*.html
+tests/**/*.png
+tests/**/*.jpg
+tests/**/*.jpeg
+tests/**/*.webp
+tests/**/*.json
+tests/**/*.log
+tests/**/*.wav
+tests/**/*.mp3
+tests/**/*.m4a
+tests/**/*.ogg
+*.bak
